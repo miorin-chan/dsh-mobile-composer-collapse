@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Contraer el campo de mensaje",
+    "description": "Contrae el campo de mensaje a un botón circular y lo vuelve a expandir; toca la máscara transparente detrás del campo para contraerlo con una transición suave."
+  }
+}

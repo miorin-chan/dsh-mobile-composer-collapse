@@ -1,0 +1,5 @@
+# Activates the bundle. The Host half is inert; the Client half ships through
+# package.json `dsh.client` and carries Collapse composer.
+- insert:
+    - id: dsh-mobile-composer-collapse
+      name: '@miorin/dsh-mobile-composer-collapse'
