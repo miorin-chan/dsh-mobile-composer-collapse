@@ -26,7 +26,7 @@ const plugin = registration.factory((id) => {
   }
   if (id === 'react-dom') return { createPortal: () => null }
   if (id === '@deepseek-ai/dsh-client-ui-primitives') {
-    return { IconPlusOutlineMedium: () => null, Tooltip: () => null }
+    return { IconEditOutlineMedium: () => null, Tooltip: () => null }
   }
   throw new Error(`unexpected module import: ${id}`)
 })
@@ -98,6 +98,7 @@ test('registers locale labels, styles, and the composer dock, then releases them
   assert.equal(Object.keys(registered.get('dsh-mobile-composer-collapse')).length, 8, 'every locale has labels')
   assert.equal(styles.length, 1, 'one plugin stylesheet is mounted')
   assert.match(styles[0].textContent, /data-dsh-mcc-state/, 'the stylesheet targets the collapse state')
+  assert.match(styles[0].textContent, /data-dsh-mcc-collapsible/, 'the stylesheet collapses only the marked blocks')
   assert.match(styles[0].textContent, /transition:/, 'the stylesheet carries transitions')
   assert.equal(registered.get('dsh-mobile-composer-collapse').zh.expand, '展开输入框')
   assert.deepEqual(slots.get('conversation.composer.dock')?.options, {

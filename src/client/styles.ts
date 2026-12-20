@@ -9,29 +9,36 @@ export const TRANSITION_MS = 260
 export const STYLES = `
 [data-composer-seat][data-dsh-mcc-state] {
   min-height: calc(32px + var(--dsh-mcc-bottom, 38px));
+  justify-content: flex-end;
 }
 
-[data-dsh-mcc-stack] {
+[data-composer-seat][data-dsh-mcc-state='collapsed'] [data-dsh-mcc-stack] {
+  gap: 0;
+}
+
+[data-dsh-mcc-collapsible] {
   transition:
     opacity 180ms ease,
+    transform 220ms ease,
     visibility 0s linear 0s;
 }
 
-[data-composer-seat][data-dsh-mcc-state][data-dsh-mcc-clip] [data-dsh-mcc-stack] {
+[data-composer-seat][data-dsh-mcc-state][data-dsh-mcc-clip] [data-dsh-mcc-collapsible] {
   overflow: hidden;
-  max-height: var(--dsh-mcc-stack-height, 400px);
+  max-height: var(--dsh-mcc-height, 400px);
   transition:
     max-height ${TRANSITION_MS}ms cubic-bezier(0.22, 1, 0.36, 1),
     opacity 180ms ease,
+    transform ${TRANSITION_MS}ms cubic-bezier(0.22, 1, 0.36, 1),
     visibility 0s linear 0s;
 }
 
-[data-composer-seat][data-dsh-mcc-state='expanded']:not([data-dsh-mcc-clip]) [data-dsh-mcc-stack] {
+[data-composer-seat][data-dsh-mcc-state='expanded']:not([data-dsh-mcc-clip]) [data-dsh-mcc-collapsible] {
   max-height: none;
   overflow: visible;
 }
 
-[data-composer-seat][data-dsh-mcc-state='collapsed'][data-dsh-mcc-clip] [data-dsh-mcc-stack] {
+[data-composer-seat][data-dsh-mcc-state='collapsed'][data-dsh-mcc-clip] [data-dsh-mcc-collapsible] {
   max-height: 0;
   opacity: 0;
   visibility: hidden;
@@ -39,10 +46,11 @@ export const STYLES = `
   transition:
     max-height ${TRANSITION_MS}ms cubic-bezier(0.22, 1, 0.36, 1),
     opacity 180ms ease,
+    transform 220ms ease,
     visibility 0s linear 220ms;
 }
 
-[data-dsh-mcc-shell] [data-composer-card] {
+[data-composer-seat][data-dsh-mcc-state] [data-composer-card] {
   transform-origin: 24px calc(100% - 24px);
   transition:
     opacity 180ms ease,
@@ -138,8 +146,8 @@ export const STYLES = `
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-composer-seat][data-dsh-mcc-state] [data-dsh-mcc-stack],
-  [data-dsh-mcc-shell] [data-composer-card],
+  [data-composer-seat][data-dsh-mcc-state] [data-dsh-mcc-collapsible],
+  [data-composer-seat][data-dsh-mcc-state] [data-composer-card],
   .dsh-mcc-button {
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;

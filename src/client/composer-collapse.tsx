@@ -6,7 +6,7 @@
  * editor runtime survive. Only the visible layout and interactions are hidden,
  * and the host's own `data-composer-*` markers plus theme tokens are used.
  */
-import { IconPlusOutlineMedium, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconEditOutlineMedium, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import { createElement, Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -18,11 +18,13 @@ type Props = PropsLocale<typeof NS> & { sessionId?: string }
 const SEAT = '[data-composer-seat]'
 const CARD = '[data-composer-card]'
 const STACK_ATTR = 'data-dsh-mcc-stack'
+const COLLAPSIBLE_ATTR = 'data-dsh-mcc-collapsible'
 const CLIP_ATTR = 'data-dsh-mcc-clip'
 const STATE_ATTR = 'data-dsh-mcc-state'
 const BOTTOM_VAR = '--dsh-mcc-bottom'
-const STACK_HEIGHT_VAR = '--dsh-mcc-stack-height'
+const HEIGHT_VAR = '--dsh-mcc-height'
 const SCROLL = '[data-conversation-scroll]'
+const INPUT_DOCK = '[data-slot="conversation.input.dock"]'
 const OVERLAY = '[data-shell-overlay], [role="menu"], [role="listbox"], [role="dialog"], [role="tooltip"]'
 const NON_COLLAPSING = [
   CARD,
@@ -59,15 +61,61 @@ function measureBottom(seat: HTMLElement, card: HTMLElement): number | null {
   return Math.max(0, Math.round((seatRect.bottom - cardRect.bottom + CARD_BOTTOM_GAP) * 100) / 100)
 }
 
-/** The composer stack's natural height, including content clipped while collapsed. */
-function measureStackHeight(stack: HTMLElement): number {
-  const rect = stack.getBoundingClientRect().height
-  return Math.max(Math.round(rect), stack.scrollHeight)
+/** An element's natural height, including content clipped while collapsed. */
+function measureHeight(element: HTMLElement): number {
+  const rect = element.getBoundingClientRect().height
+  return Math.max(Math.round(rect), element.scrollHeight)
+}
+
+/**
+ * The blocks that collapse with the message field: the input card and the
+ * controls docked above it. The status strip below the card (`data-composer-dock`)
+ * stays visible so context and usage readings survive collapsing.
+ */
+function collectCollapsible(seat: HTMLElement): HTMLElement[] {
+  const elements: HTMLElement[] = []
+  const card = seat.querySelector<HTMLElement>(CARD)
+  if (card !== null) elements.push(card)
+  const dock = seat.querySelector<HTMLElement>(INPUT_DOCK)
+  if (dock === null) return elements
+  const visit = (parent: Element): void => {
+    for (const child of parent.children) {
+      if (!(child instanceof HTMLElement)) continue
+      const display = window.getComputedStyle(child).display
+      if (display === 'contents') visit(child)
+      else if (display !== 'none' && !elements.includes(child)) elements.push(child)
+    }
+  }
+  visit(dock)
+  return elements
+}
+
+/** Mark the current collapsible blocks and release marks from elements that left. */
+function syncCollapsible(seat: HTMLElement, previous: HTMLElement[]): HTMLElement[] {
+  const next = collectCollapsible(seat)
+  for (const element of previous) {
+    if (next.includes(element)) continue
+    element.removeAttribute(COLLAPSIBLE_ATTR)
+    element.style.removeProperty(HEIGHT_VAR)
+  }
+  for (const element of next) {
+    if (!element.hasAttribute(COLLAPSIBLE_ATTR)) element.setAttribute(COLLAPSIBLE_ATTR, '')
+  }
+  return next
+}
+
+/** Pin each collapsible block's current natural height for the max-height transition. */
+function applyHeights(elements: readonly HTMLElement[], keepExisting = false): void {
+  for (const element of elements) {
+    if (keepExisting && element.style.getPropertyValue(HEIGHT_VAR) !== '') continue
+    const height = measureHeight(element)
+    if (height > 0) element.style.setProperty(HEIGHT_VAR, `${height}px`)
+  }
 }
 
 /** Menus, popups, and modal dialogs own the next click or Escape before the composer collapses. */
 function hasOpenPopup(): boolean {
-  return [...document.querySelectorAll('[role="menu"], [role="listbox"], [role="dialog"][aria-modal="true"]')]
+  return [...document.querySelectorAll('[role="menu"], [role="listbox"], [role="dialog"]')]
     .some(element => element.getClientRects().length > 0 && window.getComputedStyle(element).visibility !== 'hidden')
 }
 
@@ -76,8 +124,7 @@ export function ComposerCollapse({ sessionId, t }: Props) {
   const [seat, setSeat] = useState<HTMLElement | null>(null)
   const [collapsed, setCollapsed] = useState(true)
   const timer = useRef<number | null>(null)
-  const lastHeight = useRef<number | null>(null)
-  const stackRef = useRef<HTMLElement | null>(null)
+  const collapsible = useRef<HTMLElement[]>([])
   const pendingFocus = useRef(false)
 
   const stopTimer = (): void => {
@@ -94,17 +141,12 @@ export function ComposerCollapse({ sessionId, t }: Props) {
       const bottom = measureBottom(seat, card)
       if (bottom !== null) seat.style.setProperty(BOTTOM_VAR, `${bottom}px`)
     }
-    const stack = stackRef.current
-    if (stack !== null) {
-      const height = measureStackHeight(stack)
-      if (height > 0) {
-        lastHeight.current = height
-        seat.style.setProperty(STACK_HEIGHT_VAR, `${height}px`)
-      }
-    }
+    const elements = syncCollapsible(seat, collapsible.current)
+    collapsible.current = elements
+    applyHeights(elements)
     // Establish the expanded+clip max-height before switching to the zero target.
     seat.setAttribute(CLIP_ATTR, '')
-    if (stack !== null) void stack.getBoundingClientRect()
+    if (card !== null) void card.getBoundingClientRect()
     const focused = document.activeElement
     if (focused instanceof HTMLElement && seat.contains(focused)) {
       pendingFocus.current = true
@@ -117,10 +159,9 @@ export function ComposerCollapse({ sessionId, t }: Props) {
   const expand = (): void => {
     if (!collapsed || seat === null) return
     stopTimer()
-    const stack = stackRef.current
-    const measured = stack === null ? 0 : measureStackHeight(stack)
-    const height = measured > 0 ? measured : lastHeight.current
-    if (height !== null && height > 0) seat.style.setProperty(STACK_HEIGHT_VAR, `${height}px`)
+    const elements = syncCollapsible(seat, collapsible.current)
+    collapsible.current = elements
+    applyHeights(elements, true)
     // Reveal the card before moving focus so the click's user activation reaches the editor.
     seat.setAttribute(CLIP_ATTR, '')
     seat.setAttribute(STATE_ATTR, 'expanded')
@@ -157,17 +198,11 @@ export function ComposerCollapse({ sessionId, t }: Props) {
       if (window.getComputedStyle(node).display !== 'contents') stack = node
     }
     if (stack !== null) stack.setAttribute(STACK_ATTR, '')
-    stackRef.current = stack
+    collapsible.current = syncCollapsible(foundSeat, collapsible.current)
 
     const bottom = measureBottom(foundSeat, card)
     if (bottom !== null) foundSeat.style.setProperty(BOTTOM_VAR, `${bottom}px`)
-    if (stack !== null) {
-      const height = measureStackHeight(stack)
-      if (height > 0) {
-        lastHeight.current = height
-        foundSeat.style.setProperty(STACK_HEIGHT_VAR, `${height}px`)
-      }
-    }
+    applyHeights(collapsible.current)
 
     foundSeat.setAttribute(CLIP_ATTR, '')
     foundSeat.setAttribute(STATE_ATTR, 'collapsed')
@@ -176,12 +211,15 @@ export function ComposerCollapse({ sessionId, t }: Props) {
     return () => {
       stopTimer()
       stack?.removeAttribute(STACK_ATTR)
-      stackRef.current = null
+      for (const element of collapsible.current) {
+        element.removeAttribute(COLLAPSIBLE_ATTR)
+        element.style.removeProperty(HEIGHT_VAR)
+      }
+      collapsible.current = []
       foundSeat.removeAttribute(CLIP_ATTR)
       foundSeat.removeAttribute(STATE_ATTR)
       foundSeat.style.removeProperty('bottom')
       foundSeat.style.removeProperty(BOTTOM_VAR)
-      foundSeat.style.removeProperty(STACK_HEIGHT_VAR)
     }
   }, [])
 
@@ -253,6 +291,19 @@ export function ComposerCollapse({ sessionId, t }: Props) {
     return () => { window.removeEventListener('resize', onResize) }
   }, [seat])
 
+  // Controls docked above the card can appear while the composer is already
+  // collapsed (for example a goal or queued message); keep them inside the
+  // collapsed range as soon as they mount.
+  useEffect(() => {
+    if (seat === null) return
+    const observer = new MutationObserver(() => {
+      if (seat.getAttribute(STATE_ATTR) !== 'collapsed') return
+      collapsible.current = syncCollapsible(seat, collapsible.current)
+    })
+    observer.observe(seat, { childList: true, subtree: true })
+    return () => { observer.disconnect() }
+  }, [seat])
+
   // Keep the composer above the soft keyboard even where the browser leaves the
   // layout viewport unchanged (iOS Safari): track the visual viewport's uncovered
   // bottom and lift the sticky seat by exactly that amount. When the browser pans
@@ -304,7 +355,7 @@ export function ComposerCollapse({ sessionId, t }: Props) {
         createElement(
           'span',
           { className: 'dsh-mcc-button-face' },
-          createElement(IconPlusOutlineMedium, { size: 14 }),
+          createElement(IconEditOutlineMedium, { size: 14 }),
         ),
       ),
     },
