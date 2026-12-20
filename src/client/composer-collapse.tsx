@@ -23,6 +23,8 @@ const STACK_ATTR = 'data-dsh-mcc-stack'
 const COLLAPSIBLE_ATTR = 'data-dsh-mcc-collapsible'
 const CLIP_ATTR = 'data-dsh-mcc-clip'
 const STATE_ATTR = 'data-dsh-mcc-state'
+const KEYBOARD_ATTR = 'data-dsh-mcc-keyboard'
+const KEYBOARD_INSET_VAR = '--dsh-mcc-keyboard-inset'
 const BOTTOM_VAR = '--dsh-mcc-bottom'
 const HEIGHT_VAR = '--dsh-mcc-height'
 const SCROLL = '[data-conversation-scroll]'
@@ -164,7 +166,6 @@ export function ComposerCollapse({ sessionId, t }: Props) {
       if (card?.contains(focused)) focused.blur()
     }
     setPlaceholder(readPlaceholder(seat))
-    seat.style.removeProperty('bottom')
     setCollapsed(true)
   }
 
@@ -231,7 +232,6 @@ export function ComposerCollapse({ sessionId, t }: Props) {
       collapsible.current = []
       foundSeat.removeAttribute(CLIP_ATTR)
       foundSeat.removeAttribute(STATE_ATTR)
-      foundSeat.style.removeProperty('bottom')
       foundSeat.style.removeProperty(BOTTOM_VAR)
     }
   }, [])
@@ -326,32 +326,69 @@ export function ComposerCollapse({ sessionId, t }: Props) {
     return () => { observer.disconnect() }
   }, [seat])
 
-  // Keep the composer above the soft keyboard even where the browser leaves the
-  // layout viewport unchanged (iOS Safari): track the visual viewport's uncovered
-  // bottom and lift the sticky seat by exactly that amount. When the browser pans
-  // the visual viewport instead, the offset shrinks back to zero in lockstep.
+  // Keep the conversation above the soft keyboard even where the browser leaves
+  // the layout viewport unchanged (iOS Safari). Shrinking the transcript
+  // scrollport moves the composer and the messages above it together; the
+  // scroll compensation preserves each item's distance from the bottom edge.
+  // When the browser pans the visual viewport instead, the inset shrinks back
+  // to zero in lockstep, and layout-viewport resizes (Android) are compensated
+  // the same way.
   useEffect(() => {
     if (seat === null || collapsed) return
+    const scrollport = seat.closest<HTMLElement>(SCROLL)
     const viewport = window.visualViewport
-    if (viewport === null) return
-    let previous = ''
-    const sync = (): void => {
-      const overlap = Math.max(0, Math.round(window.innerHeight - (viewport.offsetTop + viewport.height)))
-      const next = overlap > 0 ? `${overlap}px` : ''
-      if (next === previous) return
-      previous = next
-      if (next === '') seat.style.removeProperty('bottom')
-      else seat.style.bottom = next
+    if (scrollport === null) return
+    let inset = 0
+    let adjusting = false
+    const distance = (): number => Math.max(
+      0,
+      scrollport.scrollHeight - scrollport.clientHeight - scrollport.scrollTop,
+    )
+    let anchor = distance()
+    const track = (): void => {
+      if (!adjusting) anchor = distance()
     }
-    sync()
-    viewport.addEventListener('resize', sync)
-    viewport.addEventListener('scroll', sync)
+    const place = (keep: number): void => {
+      scrollport.scrollTop = Math.max(0, scrollport.scrollHeight - scrollport.clientHeight - keep)
+      anchor = distance()
+    }
+    const apply = (next: number): void => {
+      if (next === inset) return
+      const keep = distance()
+      inset = next
+      if (next > 0) {
+        scrollport.setAttribute(KEYBOARD_ATTR, '')
+        scrollport.style.setProperty(KEYBOARD_INSET_VAR, `${next}px`)
+      } else {
+        scrollport.removeAttribute(KEYBOARD_ATTR)
+        scrollport.style.removeProperty(KEYBOARD_INSET_VAR)
+      }
+      adjusting = true
+      place(keep)
+      adjusting = false
+    }
+    const sync = (): void => {
+      const overlap = viewport === null
+        ? 0
+        : Math.max(0, Math.round(window.innerHeight - (viewport.offsetTop + viewport.height)))
+      apply(overlap)
+    }
+    const observer = typeof ResizeObserver === 'function'
+      ? new ResizeObserver(() => { place(anchor) })
+      : null
+    observer?.observe(scrollport)
+    scrollport.addEventListener('scroll', track, { passive: true })
+    viewport?.addEventListener('resize', sync)
+    viewport?.addEventListener('scroll', sync)
     window.addEventListener('resize', sync)
+    sync()
     return () => {
-      viewport.removeEventListener('resize', sync)
-      viewport.removeEventListener('scroll', sync)
+      observer?.disconnect()
+      scrollport.removeEventListener('scroll', track)
+      viewport?.removeEventListener('resize', sync)
+      viewport?.removeEventListener('scroll', sync)
       window.removeEventListener('resize', sync)
-      seat.style.removeProperty('bottom')
+      apply(0)
     }
   }, [seat, collapsed])
 

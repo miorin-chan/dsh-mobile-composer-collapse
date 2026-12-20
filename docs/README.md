@@ -16,6 +16,7 @@
 | `data-composer-card` 与 `conversation.input.dock` 内的顶层块 | 设置 `data-dsh-mcc-collapsible` 和各自的 `--dsh-mcc-height`，用测得的 `max-height` 过渡折叠高度、淡出并移出焦点顺序 |
 | 最外层非 `display: contents` 包装层 | 设置 `data-dsh-mcc-stack`，收起时移除其上下的 `gap` |
 | `data-composer-dock` | 最下方的状态条，不参与折叠，收起时保持可见和可交互 |
+| `data-conversation-scroll` | 软键盘占用视口底部时写入 `data-dsh-mcc-keyboard` 和 `--dsh-mcc-keyboard-inset`，临时缩短滚动区 |
 | `.dsh-mcc-preview` | 插件通过 portal 挂到座位上的 40px 单行输入预览按钮 |
 
 预览通过 portal 挂到座位上，使用 `position: absolute`、`--dsh-mcc-bottom` 和原生卡片的侧留白/最大宽度变量定位：
@@ -36,9 +37,12 @@ placeholder 文本读取 `[data-composer-input]` 的 `data-placeholder`，收起
 收起时给输入卡片和上方输入区控件加 `visibility: hidden` 和 `pointer-events: none`，
 使其退出 Tab 顺序和无障碍树，并在原焦点位于座位内时把焦点还给预览按钮。
 聚焦时不传 `preventScroll`，让浏览器像原生点按输入框一样把编辑器滚入可视区域；
-展开期间监听 `visualViewport` 的 `resize` / `scroll`，
-按 `innerHeight - (visualViewport.offsetTop + visualViewport.height)` 得到的未覆盖高度临时抬升座位，
-并在浏览器平移可视区域或键盘关闭时把偏移量降回 0。
+展开期间监听 `visualViewport` 的 `resize` / `scroll`、窗口 `resize` 和滚动区的 `ResizeObserver`，
+按 `innerHeight - (visualViewport.offsetTop + visualViewport.height)` 得到的未覆盖高度给 `[data-conversation-scroll]`
+设置 `data-dsh-mcc-keyboard` 与 `--dsh-mcc-keyboard-inset`，再用 `max-height: calc(100% - inset)` 缩短对话滚动区。
+这样输入框和消息区底边一起上移到键盘上方，而不是只抬起座位盖住消息。
+滚动区高度变化前后按“距底部距离”重新写入 `scrollTop`：原本贴底时保持贴底，阅读中间位置时随视口底边上移相同距离。
+浏览器平移可视区域、关闭键盘或收起输入框时，inset 回到 0；直接缩小布局视口时滚动区随布局缩短，恢复后滚动位置回到原处。
 预览是原生外观的按钮：展开时淡出并禁用指针，收起时淡入；聚焦时显示主题焦点环。
 
 组件卸载或插件停用时移除全部属性、样式变量和 portal，并清除定时器。
@@ -67,15 +71,28 @@ placeholder 文本读取 `[data-composer-input]` 的 `data-placeholder`，收起
   展开后恢复显示；移除该块后只保留输入卡片的折叠标记。
 - 页面没有 console 错误或未捕获异常。
 
+本轮键盘跟随修复在一次性 Web profile 中复制本地会话后验证：
+
+- 390×844 浅色与深色下展开输入框，模拟 `visualViewport` 高度从 844px 收缩到 500px（`offsetTop` 为 0）时，
+  滚动区获得 `data-dsh-mcc-keyboard`，`clientHeight` 从 768px 缩到 424px，
+  `scrollTop` 从 1200px 增到 1544px；输入卡片底部、状态条底部和座位底部都在 y=500，
+  消息区底部与输入卡片顶部同在 y=370，最后一条消息不再被输入框遮住；蒙版仍覆盖 y=0..844。
+  键盘关闭后高度、滚动位置和属性恢复。
+- 展开后向上滚动 40px 再模拟键盘打开和关闭，距底距离保持 40px，关闭后原滚动位置恢复；
+  键盘打开时点击消息区域会收起输入框，并移除 `data-dsh-mcc-keyboard`、`--dsh-mcc-keyboard-inset` 与 `max-height`。
+- 把 `visualViewport.offsetTop` 设为 344px 模拟浏览器自行平移时，滚动区 inset 降回 0，座位回到 y=844，
+  消息区仍停在输入卡片顶部，不重复抬升；键盘关闭后恢复。
+- 通过 CDP 把布局视口高度从 844px 缩到 500px 模拟布局视口直接缩小（Android 路径）时，滚动区随布局缩短，
+  `scrollTop` 从 1200px 增到 1544px 并保持贴底，消息区底部与卡片顶部对齐；恢复高度后回到原位置。
+
 以下项目在上一轮实现中验证，本次改动未触及相关路径：
 
 - 展开时可用滚轮和触摸滚动长对话；点击消息操作按钮等背景控件会收起输入框且不执行该控件，
   注入 `conversation.input.dock` 的按钮在展开时可正常点击且不会收起。
-- 模拟 `visualViewport` 高度从 844px 收缩到 500px 时座位底部抬升到 500px，
-  再把 `offsetTop` 设为 344px 模拟浏览器平移后内联 `bottom` 自动清除并回到 844px。
 - 长对话滚动到底时最后一条消息底部位于收起预览上方；附件与编辑器保持挂载（未单独实机验证附件）；
   停用插件后不残留蒙版、预览、样式或 DOM 标记。
 
-真实 iOS 软键盘的出现与平移动画仍需在手机上复核；本次只在无头 Chrome 中模拟了 `visualViewport` 几何变化。
+真实 iOS 软键盘的出现与平移动画仍需在手机上复核；本次在无头 Chrome 中模拟了 `visualViewport` 几何变化、
+浏览器平移和布局视口缩小，未在 WebKit 实机验证。
 升级 DSH 后需复核：输入框状态标记、输入卡片与上方输入区停靠块的挂载时机、状态条可见性、
 原生输入卡片的 token 与 placeholder 结构、预览对齐、蒙版层叠、键盘抬升和停用清理。

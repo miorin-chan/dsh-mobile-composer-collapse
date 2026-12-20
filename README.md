@@ -29,7 +29,8 @@ Disable it in **Plugins** to restore the native composer.
 The preview keeps the native input card's width, alignment, surface, shadow, and placeholder text,
 compressed into a 40px capsule with a 14px single-line placeholder and an upward chevron cue for expanding.
 It omits the toolbar row of buttons.
-When the soft keyboard opens, the composer stays above it based on the visible viewport geometry.
+When the soft keyboard opens, the transcript viewport and composer move up together above it,
+so the composer stays visible without covering the last message.
 The mask sits below the composer's stacking level, covers the viewport, and is invisible.
 Wheel and touch scrolling still work while the composer is expanded; clicking messages, navigation,
 or other controls behind the mask collapses the composer instead of activating them.

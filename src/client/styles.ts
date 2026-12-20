@@ -16,6 +16,10 @@ export const STYLES = `
   gap: 0;
 }
 
+[data-conversation-scroll][data-dsh-mcc-keyboard] {
+  max-height: calc(100% - var(--dsh-mcc-keyboard-inset, 0px));
+}
+
 [data-dsh-mcc-collapsible] {
   transition:
     opacity 180ms ease,
