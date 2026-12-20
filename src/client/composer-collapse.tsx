@@ -6,7 +6,7 @@
  * editor runtime survive. Only the visible layout and interactions are hidden,
  * and the host's own `data-composer-*` markers plus theme tokens are used.
  */
-import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconChevronUpOutlineMedium, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import { createElement, Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -378,6 +378,7 @@ export function ComposerCollapse({ sessionId, t }: Props) {
           'span',
           { className: 'dsh-mcc-preview-field' },
           createElement('span', { className: 'dsh-mcc-preview-placeholder' }, placeholder),
+          createElement(IconChevronUpOutlineMedium, { size: 14, className: 'dsh-mcc-preview-cue' }),
         ),
       ),
     },

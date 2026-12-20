@@ -2,7 +2,7 @@
 
 [简体中文](README.zh.md)
 
-Collapse the message field in an active conversation into a flat one-line preview of the native input card.
+Collapse the message field in an active conversation into a compact one-line capsule preview of the native input card.
 Tap the preview to expand the field again; tap the transparent mask behind it to collapse it.
 Both directions animate, and the draft, attachments, and editor stay intact while collapsed.
 The bottom status strip (usage and context readings) is not part of the message field and stays visible.
@@ -26,8 +26,9 @@ Disable it in **Plugins** to restore the native composer.
 3. Tap the mask, or the empty composer margin, to collapse it again.
    Press `Escape` while editing to collapse from the keyboard.
 
-The preview matches the native input card in width, placement, radius, surface, shadow, font, and placeholder layout.
-It shows only the single-line placeholder and omits the toolbar row of buttons.
+The preview keeps the native input card's width, alignment, surface, shadow, and placeholder text,
+compressed into a 40px capsule with a 14px single-line placeholder and an upward chevron cue for expanding.
+It omits the toolbar row of buttons.
 When the soft keyboard opens, the composer stays above it based on the visible viewport geometry.
 The mask sits below the composer's stacking level, covers the viewport, and is invisible.
 Wheel and touch scrolling still work while the composer is expanded; clicking messages, navigation,

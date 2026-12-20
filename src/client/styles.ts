@@ -8,10 +8,7 @@ export const TRANSITION_MS = 260
  */
 export const STYLES = `
 [data-composer-seat][data-dsh-mcc-state] {
-  min-height: calc(
-    36px + var(--dsh-mcc-bottom, 38px) +
-    max(0px, calc(var(--dsh-content-font-delta, 0px) - 8px))
-  );
+  min-height: calc(32px + var(--dsh-mcc-bottom, 38px));
   justify-content: flex-end;
 }
 
@@ -88,9 +85,9 @@ export const STYLES = `
   display: flex;
   flex-direction: column;
   margin: 0;
-  padding: 8px 0 0;
+  padding: 0;
   border: 0;
-  border-radius: var(--dsw-radius-panel);
+  border-radius: 20px;
   --dsw-elevation-stroke-color: var(--dsw-alias-border-l2);
   background: var(--dsw-specific-input-major);
   box-shadow: var(--dsw-elevation-soft);
@@ -98,7 +95,7 @@ export const STYLES = `
   font-family: var(--dsw-font-family);
   font-size: var(--dsh-content-font-size, 14px);
   font-weight: 400;
-  line-height: calc(24px + var(--dsh-content-font-delta, 0px));
+  line-height: 20px;
   text-align: start;
   cursor: pointer;
   touch-action: manipulation;
@@ -112,26 +109,29 @@ export const STYLES = `
     visibility 0s linear 0s;
 }
 
-@media (pointer: coarse) {
-  .dsh-mcc-preview {
-    font-size: max(16px, var(--dsh-content-font-size, 14px));
-  }
-}
-
 .dsh-mcc-preview-field {
   box-sizing: border-box;
-  display: block;
-  min-height: 36px;
-  padding: 4px 12px 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 10px 12px 10px 14px;
   overflow: hidden;
 }
 
 .dsh-mcc-preview-placeholder {
   display: block;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   color: var(--dsw-alias-label-caption);
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.dsh-mcc-preview-cue {
+  flex: none;
+  color: var(--dsw-alias-label-caption);
 }
 
 .dsh-mcc-preview:focus-visible {

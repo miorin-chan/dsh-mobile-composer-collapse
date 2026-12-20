@@ -16,14 +16,14 @@
 | `data-composer-card` 与 `conversation.input.dock` 内的顶层块 | 设置 `data-dsh-mcc-collapsible` 和各自的 `--dsh-mcc-height`，用测得的 `max-height` 过渡折叠高度、淡出并移出焦点顺序 |
 | 最外层非 `display: contents` 包装层 | 设置 `data-dsh-mcc-stack`，收起时移除其上下的 `gap` |
 | `data-composer-dock` | 最下方的状态条，不参与折叠，收起时保持可见和可交互 |
-| `.dsh-mcc-preview` | 插件通过 portal 挂到座位上的单行输入预览按钮 |
+| `.dsh-mcc-preview` | 插件通过 portal 挂到座位上的 40px 单行输入预览按钮 |
 
 预览通过 portal 挂到座位上，使用 `position: absolute`、`--dsh-mcc-bottom` 和原生卡片的侧留白/最大宽度变量定位：
 左右边界取 `max(侧留白, (100% - 卡片最大宽度) / 2)`，底边为 `calc(--dsh-mcc-bottom - 8px)`，与原生输入卡片底边重合。
-宽度、圆角、底色、阴影、字体、行高以及 placeholder 的颜色和单行省略排版复用原生输入卡片同一组主题 token 与布局数值，
-粗指针下同样使用最大 16px 的字号。
+预览沿用原生卡片的底色、阴影和 placeholder 颜色 token，但收成 40px 高的单行胶囊（20px 圆角、14px 字号、
+20px 行高），右侧放置 14px 的原生 `IconChevronUpOutlineMedium` 展开提示。
 placeholder 文本读取 `[data-composer-input]` 的 `data-placeholder`，收起时观察该属性变化并同步预览文案。
-座位在插件启用时保留预览高度加底边偏移的最小高度（默认 44px + 30px = 74px），
+座位在插件启用时保留预览高度加底边偏移的最小高度（默认 40px + 30px = 70px），
 并用 `justify-content: flex-end` 把剩余内容贴底，状态条留在底部，滚动内容停在预览上方。
 
 蒙版通过 portal 挂到 `[data-conversation-scroll]`，`position: fixed; inset: 0; z-index: 8`，
@@ -48,15 +48,14 @@ placeholder 文本读取 `[data-composer-input]` 的 `data-placeholder`，收起
 
 在 DSH `0.3.0-rc.4` 的一次性 Web profile 中，使用本地模型夹具完成一轮对话后验证：
 
-- 390×844 浅色下收起预览为 351×44px（x=16，底边 y=814），与展开后的原生输入卡片同宽、
-  左右边界和底边完全一致；placeholder 位于卡片内 x=30、距卡片顶部 12px、右侧留 12px，与原生 placeholder 位置一致；
-  圆角 28px、底色、阴影、字体、字号、行高、placeholder 颜色与单行省略样式均与原生卡片一致，
-  预览文本等于原生 placeholder 文案（有草稿时仍显示 placeholder），页面没有横向溢出。
-- 320×700 深色下预览为 281×44px（x=16，底边 y=670），状态条紧跟其下（y=670..696）；
-  深色底色与 placeholder 颜色取自同一组主题 token；1440×900 浅色下预览为 774.42×44px（x=326.59，底边 y=870），
+- 390×844 浅色下收起预览为 351×40px（x=16，y=774，底边 y=814），与展开后的原生输入卡片同宽、左右边界和底边完全一致；
+  圆角 20px、底色与阴影和原生卡片一致，placeholder 为 14px／20px、位于卡片内 x=30 的单行省略文本，
+  右侧 14px 向上箭头位于 x=341..355；预览文本等于原生 placeholder 文案（有草稿时仍显示 placeholder），页面没有横向溢出。
+- 320×700 深色下预览为 281×40px（x=16，y=630，底边 y=670），状态条紧跟其下（y=670..696）；深色底色、
+  阴影与 placeholder 颜色取自同一组主题 token；1440×900 浅色下预览为 774.42×40px（x=326.59，底边 y=870），
   与原生卡片的 774.39px 宽、x=326.61 在布局取整误差内对齐。
-- 收起时座位高 74px，输入卡片 `visibility: hidden`，页面仍显示状态条（统计与上下文读数，
-  高 26px）；座位从 74px 过渡到 130px 的中间帧里状态条保持在 y=814..840 不动，预览淡出。
+- 收起时座位高 70px，输入卡片 `visibility: hidden`，页面仍显示状态条（统计与上下文读数，
+  高 26px）；座位从 70px 过渡到 130px 的中间帧里状态条保持在 y=814..840 不动，预览淡出。
 - 收起时点击上下文读数按钮打开弹层且不展开输入框，按 `Escape` 只关闭弹层；
   从预览按钮反向 Tab 可聚焦状态条里的上下文读数按钮，正向 Tab 不会进入隐藏的输入卡片。
   点击状态条空白处会收起输入框。
