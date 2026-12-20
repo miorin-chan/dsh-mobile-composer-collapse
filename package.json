@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
-  "description": "Collapse the message field into a round button and expand it again; tap outside the field to collapse it with a smooth transition.",
+  "description": "Collapse the message field into a single-line preview and expand it again; tap outside the field to collapse it with a smooth transition.",
   "type": "module",
   "keywords": [
     "deepseek-harness",

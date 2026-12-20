@@ -2,8 +2,8 @@
 
 [简体中文](README.zh.md)
 
-Collapse the message field in an active conversation into the lower-left round button.
-Tap the button to expand the field again; tap the transparent mask behind it to collapse it.
+Collapse the message field in an active conversation into a flat one-line preview of the native input card.
+Tap the preview to expand the field again; tap the transparent mask behind it to collapse it.
 Both directions animate, and the draft, attachments, and editor stay intact while collapsed.
 The bottom status strip (usage and context readings) is not part of the message field and stays visible.
 
@@ -21,13 +21,13 @@ Disable it in **Plugins** to restore the native composer.
 ## Use
 
 1. Open a conversation that already has a message.
-2. The composer starts as the lower-left circular button.
+2. The composer starts as a single-line input preview showing only the placeholder.
    Tap it to expand the composer, show the mask, and focus the message editor.
 3. Tap the mask, or the empty composer margin, to collapse it again.
    Press `Escape` while editing to collapse from the keyboard.
 
-The button matches the native 32px add button in size and placement, with a 44px touch target.
-It shows the native compose/edit icon instead of the plus so the action reads as opening the message field.
+The preview matches the native input card in width, placement, radius, surface, shadow, font, and placeholder layout.
+It shows only the single-line placeholder and omits the toolbar row of buttons.
 When the soft keyboard opens, the composer stays above it based on the visible viewport geometry.
 The mask sits below the composer's stacking level, covers the viewport, and is invisible.
 Wheel and touch scrolling still work while the composer is expanded; clicking messages, navigation,
@@ -35,8 +35,8 @@ or other controls behind the mask collapses the composer instead of activating t
 Controls inside the composer and the bottom status strip keep working.
 The status strip stays visible while the composer is collapsed; clicking its controls keeps their native behavior,
 while clicking its empty space collapses the composer.
-Collapsed controls leave the tab order, the status strip remains reachable,
-and the last message clears the collapsed button.
+Collapsed controls leave the tab order, the preview and status strip remain reachable,
+and the last message clears the collapsed preview.
 
 The composer only applies to the active main conversation.
 The blank new-session home and embedded side conversations keep their native composer.

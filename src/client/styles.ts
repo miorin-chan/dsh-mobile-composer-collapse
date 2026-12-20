@@ -8,7 +8,10 @@ export const TRANSITION_MS = 260
  */
 export const STYLES = `
 [data-composer-seat][data-dsh-mcc-state] {
-  min-height: calc(32px + var(--dsh-mcc-bottom, 38px));
+  min-height: calc(
+    36px + var(--dsh-mcc-bottom, 38px) +
+    max(0px, calc(var(--dsh-content-font-delta, 0px) - 8px))
+  );
   justify-content: flex-end;
 }
 
@@ -51,7 +54,7 @@ export const STYLES = `
 }
 
 [data-composer-seat][data-dsh-mcc-state] [data-composer-card] {
-  transform-origin: 24px calc(100% - 24px);
+  transform-origin: 50% 100%;
   transition:
     opacity 180ms ease,
     transform ${TRANSITION_MS}ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -60,7 +63,7 @@ export const STYLES = `
 
 [data-composer-seat][data-dsh-mcc-state='collapsed'] [data-composer-card] {
   opacity: 0;
-  transform: translateY(6px) scale(0.7);
+  transform: translateY(6px) scale(0.96);
   visibility: hidden;
   pointer-events: none;
   transition:
@@ -69,71 +72,83 @@ export const STYLES = `
     visibility 0s linear 220ms;
 }
 
-.dsh-mcc-button {
+.dsh-mcc-preview {
+  box-sizing: border-box;
   position: absolute;
   z-index: 2;
-  left: calc(
-    max(
-      var(--dsh-composer-side-clearance, 16px),
-      (100% - var(--dsh-composer-card-max-width, 100%)) / 2
-    ) + 2px
+  left: max(
+    var(--dsh-composer-side-clearance, 16px),
+    (100% - var(--dsh-composer-card-max-width, 100%)) / 2
   );
-  bottom: calc(var(--dsh-mcc-bottom, 38px) - 6px);
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: none;
-  border-radius: 999px;
-  corner-shape: round;
-  background: transparent;
+  right: max(
+    var(--dsh-composer-side-clearance, 16px),
+    (100% - var(--dsh-composer-card-max-width, 100%)) / 2
+  );
+  bottom: calc(var(--dsh-mcc-bottom, 38px) - 8px);
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 8px 0 0;
+  border: 0;
+  border-radius: var(--dsw-radius-panel);
+  --dsw-elevation-stroke-color: var(--dsw-alias-border-l2);
+  background: var(--dsw-specific-input-major);
+  box-shadow: var(--dsw-elevation-soft);
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--dsw-font-family);
+  font-size: var(--dsh-content-font-size, 14px);
+  font-weight: 400;
+  line-height: calc(24px + var(--dsh-content-font-delta, 0px));
+  text-align: start;
   cursor: pointer;
   touch-action: manipulation;
   user-select: none;
+  -webkit-appearance: none;
+  appearance: none;
   -webkit-tap-highlight-color: transparent;
   transition:
-    opacity 150ms ease,
-    transform 200ms ease,
+    opacity 160ms ease,
+    transform 220ms ease,
     visibility 0s linear 0s;
 }
 
-.dsh-mcc-button-face {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 999px;
-  corner-shape: round;
-  background: var(--dsw-specific-selector);
-  color: var(--dsw-alias-label-primary);
-}
-
-@media (hover: hover) {
-  .dsh-mcc-button:hover .dsh-mcc-button-face {
-    background: var(--dsw-alias-interactive-bg-hover-solid);
+@media (pointer: coarse) {
+  .dsh-mcc-preview {
+    font-size: max(16px, var(--dsh-content-font-size, 14px));
   }
 }
 
-.dsh-mcc-button:focus-visible {
-  outline: none;
+.dsh-mcc-preview-field {
+  box-sizing: border-box;
+  display: block;
+  min-height: 36px;
+  padding: 4px 12px 0 14px;
+  overflow: hidden;
 }
 
-.dsh-mcc-button:focus-visible .dsh-mcc-button-face {
+.dsh-mcc-preview-placeholder {
+  display: block;
+  overflow: hidden;
+  color: var(--dsw-alias-label-caption);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dsh-mcc-preview:focus-visible {
   outline: var(--dsw-focus-ring-width, 2px) solid
     var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: 2px;
 }
 
-[data-composer-seat][data-dsh-mcc-state='expanded'] .dsh-mcc-button {
+[data-composer-seat][data-dsh-mcc-state='expanded'] .dsh-mcc-preview {
   opacity: 0;
-  transform: scale(0.6);
+  transform: translateY(4px) scale(0.98);
   visibility: hidden;
   pointer-events: none;
   transition:
     opacity 120ms ease,
-    transform 180ms ease,
-    visibility 0s linear 180ms;
+    transform 160ms ease,
+    visibility 0s linear 160ms;
 }
 
 .dsh-mcc-mask {
@@ -148,7 +163,7 @@ export const STYLES = `
 @media (prefers-reduced-motion: reduce) {
   [data-composer-seat][data-dsh-mcc-state] [data-dsh-mcc-collapsible],
   [data-composer-seat][data-dsh-mcc-state] [data-composer-card],
-  .dsh-mcc-button {
+  .dsh-mcc-preview {
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
   }

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Eingabefeld einklappen",
-    "description": "Klappt das Nachrichtenfeld zu einem runden Button zusammen und wieder auf. Ein Tippen auf die transparente Maske hinter dem Feld klappt es mit sanfter Animation wieder ein."
+    "description": "Klappt das Nachrichtenfeld zu einer einzeiligen Vorschau zusammen und wieder auf. Ein Tippen auf die transparente Maske hinter dem Feld klappt es mit sanfter Animation wieder ein."
   }
 }

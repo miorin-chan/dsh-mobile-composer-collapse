@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Replier le champ de message",
-    "description": "Replie le champ de message en un bouton rond et le déploie à nouveau ; touchez le masque transparent derrière le champ pour le replier avec une transition fluide."
+    "description": "Replie le champ de message en un aperçu sur une ligne et le déploie à nouveau ; touchez le masque transparent derrière le champ pour le replier avec une transition fluide."
   }
 }

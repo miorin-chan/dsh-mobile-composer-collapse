@@ -1,12 +1,12 @@
 /**
- * Collapse the active conversation's composer into the native add-button
- * footprint and expand it again behind a transparent mask.
+ * Collapse the active conversation's composer into a flat one-line preview of
+ * the native input card and expand it again behind a transparent mask.
  *
  * The composer stays mounted while collapsed, so the draft, attachments, and
  * editor runtime survive. Only the visible layout and interactions are hidden,
  * and the host's own `data-composer-*` markers plus theme tokens are used.
  */
-import { IconEditOutlineMedium, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import { createElement, Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -17,6 +17,8 @@ type Props = PropsLocale<typeof NS> & { sessionId?: string }
 
 const SEAT = '[data-composer-seat]'
 const CARD = '[data-composer-card]'
+const INPUT = '[data-composer-input]'
+const PLACEHOLDER = '[data-composer-placeholder]'
 const STACK_ATTR = 'data-dsh-mcc-stack'
 const COLLAPSIBLE_ATTR = 'data-dsh-mcc-collapsible'
 const CLIP_ATTR = 'data-dsh-mcc-clip'
@@ -119,10 +121,19 @@ function hasOpenPopup(): boolean {
     .some(element => element.getClientRects().length > 0 && window.getComputedStyle(element).visibility !== 'hidden')
 }
 
+/** The native placeholder text, read from the live input so the preview matches the composer. */
+function readPlaceholder(seat: HTMLElement): string {
+  const input = seat.querySelector<HTMLElement>(INPUT)
+  const attribute = input?.getAttribute('data-placeholder')
+  if (attribute !== undefined && attribute !== null && attribute !== '') return attribute
+  return seat.querySelector<HTMLElement>(PLACEHOLDER)?.textContent?.trim() ?? ''
+}
+
 export function ComposerCollapse({ sessionId, t }: Props) {
   const anchor = useRef<HTMLSpanElement>(null)
   const [seat, setSeat] = useState<HTMLElement | null>(null)
   const [collapsed, setCollapsed] = useState(true)
+  const [placeholder, setPlaceholder] = useState('')
   const timer = useRef<number | null>(null)
   const collapsible = useRef<HTMLElement[]>([])
   const pendingFocus = useRef(false)
@@ -152,6 +163,7 @@ export function ComposerCollapse({ sessionId, t }: Props) {
       pendingFocus.current = true
       if (card?.contains(focused)) focused.blur()
     }
+    setPlaceholder(readPlaceholder(seat))
     seat.style.removeProperty('bottom')
     setCollapsed(true)
   }
@@ -166,7 +178,7 @@ export function ComposerCollapse({ sessionId, t }: Props) {
     seat.setAttribute(CLIP_ATTR, '')
     seat.setAttribute(STATE_ATTR, 'expanded')
     setCollapsed(false)
-    const input = seat.querySelector<HTMLElement>('[data-composer-input]')
+    const input = seat.querySelector<HTMLElement>(INPUT)
     if (input !== null && input.isContentEditable && input.closest('[inert]') === null) {
       // Let the browser scroll/pan the focused editor into the visual viewport
       // when the soft keyboard opens, matching a native tap on the field.
@@ -206,6 +218,7 @@ export function ComposerCollapse({ sessionId, t }: Props) {
 
     foundSeat.setAttribute(CLIP_ATTR, '')
     foundSeat.setAttribute(STATE_ATTR, 'collapsed')
+    setPlaceholder(readPlaceholder(foundSeat))
     setSeat(foundSeat)
 
     return () => {
@@ -232,7 +245,7 @@ export function ComposerCollapse({ sessionId, t }: Props) {
       if (pendingFocus.current) {
         pendingFocus.current = false
         queueMicrotask(() => {
-          if (seat.isConnected) seat.querySelector<HTMLElement>('.dsh-mcc-button')?.focus()
+          if (seat.isConnected) seat.querySelector<HTMLElement>('.dsh-mcc-preview')?.focus()
         })
       }
       return
@@ -299,8 +312,17 @@ export function ComposerCollapse({ sessionId, t }: Props) {
     const observer = new MutationObserver(() => {
       if (seat.getAttribute(STATE_ATTR) !== 'collapsed') return
       collapsible.current = syncCollapsible(seat, collapsible.current)
+      setPlaceholder(current => {
+        const next = readPlaceholder(seat)
+        return next === current ? current : next
+      })
     })
-    observer.observe(seat, { childList: true, subtree: true })
+    observer.observe(seat, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-placeholder'],
+    })
     return () => { observer.disconnect() }
   }, [seat])
 
@@ -337,7 +359,7 @@ export function ComposerCollapse({ sessionId, t }: Props) {
     return createElement('span', { hidden: true, ref: anchor })
   }
 
-  const button = createElement(
+  const preview = createElement(
     Tooltip,
     {
       label: t('expand'),
@@ -348,14 +370,14 @@ export function ComposerCollapse({ sessionId, t }: Props) {
         'button',
         {
           type: 'button',
-          className: 'dsh-mcc-button',
+          className: 'dsh-mcc-preview',
           'aria-label': t('expand'),
           onClick: expand,
         },
         createElement(
           'span',
-          { className: 'dsh-mcc-button-face' },
-          createElement(IconEditOutlineMedium, { size: 14 }),
+          { className: 'dsh-mcc-preview-field' },
+          createElement('span', { className: 'dsh-mcc-preview-placeholder' }, placeholder),
         ),
       ),
     },
@@ -367,7 +389,7 @@ export function ComposerCollapse({ sessionId, t }: Props) {
     Fragment,
     null,
     createElement('span', { hidden: true, ref: anchor }),
-    createPortal(button, seat),
+    createPortal(preview, seat),
     collapsed
       ? null
       : createPortal(
