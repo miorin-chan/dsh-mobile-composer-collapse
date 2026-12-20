@@ -6,7 +6,7 @@
  * editor runtime survive. Only the visible layout and interactions are hidden,
  * and the host's own `data-composer-*` markers plus theme tokens are used.
  */
-import { IconPlusOutlineMedium } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconPlusOutlineMedium, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import { createElement, Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -17,13 +17,30 @@ type Props = PropsLocale<typeof NS> & { sessionId?: string }
 
 const SEAT = '[data-composer-seat]'
 const CARD = '[data-composer-card]'
-const STACK = '[data-dsh-mcc-stack]'
-const SHELL_ATTR = 'data-dsh-mcc-shell'
 const STACK_ATTR = 'data-dsh-mcc-stack'
 const CLIP_ATTR = 'data-dsh-mcc-clip'
 const STATE_ATTR = 'data-dsh-mcc-state'
 const BOTTOM_VAR = '--dsh-mcc-bottom'
 const STACK_HEIGHT_VAR = '--dsh-mcc-stack-height'
+const SCROLL = '[data-conversation-scroll]'
+const OVERLAY = '[data-shell-overlay], [role="menu"], [role="listbox"], [role="dialog"], [role="tooltip"]'
+const NON_COLLAPSING = [
+  CARD,
+  '[data-slot="conversation.input.dock"]',
+  'button',
+  'a',
+  'input',
+  'select',
+  'textarea',
+  '[contenteditable="true"]',
+  '[role="button"]',
+  '[role="menuitem"]',
+  '[role="option"]',
+  '[role="menu"]',
+  '[role="listbox"]',
+  '[role="dialog"]',
+  '[role="tooltip"]',
+].join(', ')
 /** Native toolbar row's bottom padding between the message card and the add button. */
 const CARD_BOTTOM_GAP = 8
 /** Time reserved for the expand transition before the clip is released. */
@@ -48,6 +65,12 @@ function measureStackHeight(stack: HTMLElement): number {
   return Math.max(Math.round(rect), stack.scrollHeight)
 }
 
+/** Menus, popups, and modal dialogs own the next click or Escape before the composer collapses. */
+function hasOpenPopup(): boolean {
+  return [...document.querySelectorAll('[role="menu"], [role="listbox"], [role="dialog"][aria-modal="true"]')]
+    .some(element => element.getClientRects().length > 0 && window.getComputedStyle(element).visibility !== 'hidden')
+}
+
 export function ComposerCollapse({ sessionId, t }: Props) {
   const anchor = useRef<HTMLSpanElement>(null)
   const [seat, setSeat] = useState<HTMLElement | null>(null)
@@ -55,6 +78,7 @@ export function ComposerCollapse({ sessionId, t }: Props) {
   const timer = useRef<number | null>(null)
   const lastHeight = useRef<number | null>(null)
   const stackRef = useRef<HTMLElement | null>(null)
+  const pendingFocus = useRef(false)
 
   const stopTimer = (): void => {
     if (timer.current === null) return
@@ -82,7 +106,10 @@ export function ComposerCollapse({ sessionId, t }: Props) {
     seat.setAttribute(CLIP_ATTR, '')
     if (stack !== null) void stack.getBoundingClientRect()
     const focused = document.activeElement
-    if (focused instanceof HTMLElement && card?.contains(focused)) focused.blur()
+    if (focused instanceof HTMLElement && seat.contains(focused)) {
+      pendingFocus.current = true
+      if (card?.contains(focused)) focused.blur()
+    }
     setCollapsed(true)
   }
 
@@ -93,7 +120,14 @@ export function ComposerCollapse({ sessionId, t }: Props) {
     const measured = stack === null ? 0 : measureStackHeight(stack)
     const height = measured > 0 ? measured : lastHeight.current
     if (height !== null && height > 0) seat.style.setProperty(STACK_HEIGHT_VAR, `${height}px`)
+    // Reveal the card before moving focus so the click's user activation reaches the editor.
+    seat.setAttribute(CLIP_ATTR, '')
+    seat.setAttribute(STATE_ATTR, 'expanded')
     setCollapsed(false)
+    const input = seat.querySelector<HTMLElement>('[data-composer-input]')
+    if (input !== null && input.isContentEditable && input.closest('[inert]') === null) {
+      input.focus({ preventScroll: true })
+    }
   }
 
   useLayoutEffect(() => {
@@ -114,14 +148,9 @@ export function ComposerCollapse({ sessionId, t }: Props) {
       return
     }
 
-    // Mark the thin wrappers between the card and the seat so empty composer
-    // padding falls through to the mask, while the card and dock stay interactive.
-    const shells: HTMLElement[] = []
     let stack: HTMLElement | null = null
     for (let node = card.parentElement; node !== null && node !== foundSeat; node = node.parentElement) {
       if (!(node instanceof HTMLElement)) break
-      node.setAttribute(SHELL_ATTR, '')
-      shells.push(node)
       if (window.getComputedStyle(node).display !== 'contents') stack = node
     }
     if (stack !== null) stack.setAttribute(STACK_ATTR, '')
@@ -143,7 +172,6 @@ export function ComposerCollapse({ sessionId, t }: Props) {
 
     return () => {
       stopTimer()
-      for (const shell of shells) shell.removeAttribute(SHELL_ATTR)
       stack?.removeAttribute(STACK_ATTR)
       stackRef.current = null
       foundSeat.removeAttribute(CLIP_ATTR)
@@ -159,6 +187,12 @@ export function ComposerCollapse({ sessionId, t }: Props) {
     seat.setAttribute(CLIP_ATTR, '')
     if (collapsed) {
       seat.setAttribute(STATE_ATTR, 'collapsed')
+      if (pendingFocus.current) {
+        pendingFocus.current = false
+        queueMicrotask(() => {
+          if (seat.isConnected) seat.querySelector<HTMLElement>('.dsh-mcc-button')?.focus()
+        })
+      }
       return
     }
     seat.setAttribute(STATE_ATTR, 'expanded')
@@ -176,11 +210,29 @@ export function ComposerCollapse({ sessionId, t }: Props) {
 
   useEffect(() => {
     if (seat === null || collapsed) return
-    const onSeatClick = (event: MouseEvent): void => {
-      if (event.target === seat) collapse()
+    const onDocumentClick = (event: MouseEvent): void => {
+      const target = event.target
+      if (!(target instanceof Element)) return
+      if (target.closest(OVERLAY) !== null) return
+      if (hasOpenPopup()) return
+      if (seat.contains(target) && target.closest(NON_COLLAPSING) !== null) return
+      event.preventDefault()
+      event.stopPropagation()
+      collapse()
     }
-    seat.addEventListener('click', onSeatClick)
-    return () => { seat.removeEventListener('click', onSeatClick) }
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (hasOpenPopup()) return
+      event.preventDefault()
+      event.stopPropagation()
+      collapse()
+    }
+    document.addEventListener('click', onDocumentClick, true)
+    seat.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('click', onDocumentClick, true)
+      seat.removeEventListener('keydown', onKeyDown)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seat, collapsed])
 
@@ -202,15 +254,26 @@ export function ComposerCollapse({ sessionId, t }: Props) {
   }
 
   const button = createElement(
-    'button',
+    Tooltip,
     {
-      type: 'button',
-      className: 'dsh-mcc-button',
-      'aria-label': t('expand'),
-      onClick: expand,
+      label: t('expand'),
+      side: 'top',
+      delayMs: 500,
+      portal: true,
+      children: createElement(
+        'button',
+        {
+          type: 'button',
+          className: 'dsh-mcc-button',
+          'aria-label': t('expand'),
+          onClick: expand,
+        },
+        createElement(IconPlusOutlineMedium, { size: 14 }),
+      ),
     },
-    createElement(IconPlusOutlineMedium, { size: 14 }),
   )
+
+  const maskHost = seat.closest<HTMLElement>(SCROLL) ?? document.body
 
   return createElement(
     Fragment,
@@ -225,7 +288,7 @@ export function ComposerCollapse({ sessionId, t }: Props) {
           'aria-hidden': true,
           onClick: collapse,
         }),
-        document.body,
+        maskHost,
       ),
   )
 }

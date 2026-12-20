@@ -25,7 +25,9 @@ const plugin = registration.factory((id) => {
     }
   }
   if (id === 'react-dom') return { createPortal: () => null }
-  if (id === '@deepseek-ai/dsh-client-ui-primitives') return { IconPlusOutlineMedium: () => null }
+  if (id === '@deepseek-ai/dsh-client-ui-primitives') {
+    return { IconPlusOutlineMedium: () => null, Tooltip: () => null }
+  }
   throw new Error(`unexpected module import: ${id}`)
 })
 

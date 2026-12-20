@@ -21,11 +21,18 @@ Disable it in **Plugins** to restore the native composer.
 
 1. Open a conversation that already has a message.
 2. The composer starts as the lower-left circular button.
-   Tap it to expand the composer and show the mask.
+   Tap it to expand the composer, show the mask, and focus the message editor.
 3. Tap the mask, or the empty composer margin, to collapse it again.
+   Press `Escape` while editing to collapse from the keyboard.
 
 The button matches the native 32px add button in size and placement.
 The mask sits below the composer's stacking level, covers the viewport, and is invisible.
-Keyboard focus and pointer input stay out of the collapsed composer.
+Wheel and touch scrolling still work while the composer is expanded; clicking messages, navigation,
+or other controls behind the mask collapses the composer instead of activating them.
+Controls inside the composer, including its dock entries, keep working.
+Collapsed controls leave the tab order, and the last message clears the collapsed button.
+
+The composer only applies to the active main conversation.
+The blank new-session home and embedded side conversations keep their native composer.
 
 [Project documentation](docs/README.md)

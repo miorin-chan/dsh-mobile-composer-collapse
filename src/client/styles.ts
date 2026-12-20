@@ -7,17 +7,14 @@ export const TRANSITION_MS = 260
  * `data-composer-card`, `data-composer-dock`) and its public theme tokens.
  */
 export const STYLES = `
-[data-dsh-mcc-shell] {
-  pointer-events: none;
-}
-
-[data-dsh-mcc-shell] [data-composer-card],
-[data-dsh-mcc-shell] [data-composer-dock] {
-  pointer-events: auto;
+[data-composer-seat][data-dsh-mcc-state] {
+  min-height: calc(32px + var(--dsh-mcc-bottom, 38px));
 }
 
 [data-dsh-mcc-stack] {
-  transition: opacity 180ms ease;
+  transition:
+    opacity 180ms ease,
+    visibility 0s linear 0s;
 }
 
 [data-composer-seat][data-dsh-mcc-state][data-dsh-mcc-clip] [data-dsh-mcc-stack] {
@@ -25,7 +22,8 @@ export const STYLES = `
   max-height: var(--dsh-mcc-stack-height, 400px);
   transition:
     max-height ${TRANSITION_MS}ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 180ms ease;
+    opacity 180ms ease,
+    visibility 0s linear 0s;
 }
 
 [data-composer-seat][data-dsh-mcc-state='expanded']:not([data-dsh-mcc-clip]) [data-dsh-mcc-stack] {
@@ -36,7 +34,12 @@ export const STYLES = `
 [data-composer-seat][data-dsh-mcc-state='collapsed'][data-dsh-mcc-clip] [data-dsh-mcc-stack] {
   max-height: 0;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
+  transition:
+    max-height ${TRANSITION_MS}ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease,
+    visibility 0s linear 220ms;
 }
 
 [data-dsh-mcc-shell] [data-composer-card] {
@@ -114,6 +117,7 @@ export const STYLES = `
   inset: 0;
   z-index: 8;
   background: transparent;
+  pointer-events: none;
   -webkit-tap-highlight-color: transparent;
 }
 
