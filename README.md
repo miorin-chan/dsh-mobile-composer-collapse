@@ -25,7 +25,8 @@ Disable it in **Plugins** to restore the native composer.
 3. Tap the mask, or the empty composer margin, to collapse it again.
    Press `Escape` while editing to collapse from the keyboard.
 
-The button matches the native 32px add button in size and placement.
+The button matches the native 32px add button in size and placement, with a 44px touch target.
+When the soft keyboard opens, the composer stays above it based on the visible viewport geometry.
 The mask sits below the composer's stacking level, covers the viewport, and is invisible.
 Wheel and touch scrolling still work while the composer is expanded; clicking messages, navigation,
 or other controls behind the mask collapses the composer instead of activating them.

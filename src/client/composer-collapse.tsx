@@ -110,6 +110,7 @@ export function ComposerCollapse({ sessionId, t }: Props) {
       pendingFocus.current = true
       if (card?.contains(focused)) focused.blur()
     }
+    seat.style.removeProperty('bottom')
     setCollapsed(true)
   }
 
@@ -126,7 +127,9 @@ export function ComposerCollapse({ sessionId, t }: Props) {
     setCollapsed(false)
     const input = seat.querySelector<HTMLElement>('[data-composer-input]')
     if (input !== null && input.isContentEditable && input.closest('[inert]') === null) {
-      input.focus({ preventScroll: true })
+      // Let the browser scroll/pan the focused editor into the visual viewport
+      // when the soft keyboard opens, matching a native tap on the field.
+      input.focus()
     }
   }
 
@@ -176,6 +179,7 @@ export function ComposerCollapse({ sessionId, t }: Props) {
       stackRef.current = null
       foundSeat.removeAttribute(CLIP_ATTR)
       foundSeat.removeAttribute(STATE_ATTR)
+      foundSeat.style.removeProperty('bottom')
       foundSeat.style.removeProperty(BOTTOM_VAR)
       foundSeat.style.removeProperty(STACK_HEIGHT_VAR)
     }
@@ -249,6 +253,35 @@ export function ComposerCollapse({ sessionId, t }: Props) {
     return () => { window.removeEventListener('resize', onResize) }
   }, [seat])
 
+  // Keep the composer above the soft keyboard even where the browser leaves the
+  // layout viewport unchanged (iOS Safari): track the visual viewport's uncovered
+  // bottom and lift the sticky seat by exactly that amount. When the browser pans
+  // the visual viewport instead, the offset shrinks back to zero in lockstep.
+  useEffect(() => {
+    if (seat === null || collapsed) return
+    const viewport = window.visualViewport
+    if (viewport === null) return
+    let previous = ''
+    const sync = (): void => {
+      const overlap = Math.max(0, Math.round(window.innerHeight - (viewport.offsetTop + viewport.height)))
+      const next = overlap > 0 ? `${overlap}px` : ''
+      if (next === previous) return
+      previous = next
+      if (next === '') seat.style.removeProperty('bottom')
+      else seat.style.bottom = next
+    }
+    sync()
+    viewport.addEventListener('resize', sync)
+    viewport.addEventListener('scroll', sync)
+    window.addEventListener('resize', sync)
+    return () => {
+      viewport.removeEventListener('resize', sync)
+      viewport.removeEventListener('scroll', sync)
+      window.removeEventListener('resize', sync)
+      seat.style.removeProperty('bottom')
+    }
+  }, [seat, collapsed])
+
   if (seat === null) {
     return createElement('span', { hidden: true, ref: anchor })
   }
@@ -268,7 +301,11 @@ export function ComposerCollapse({ sessionId, t }: Props) {
           'aria-label': t('expand'),
           onClick: expand,
         },
-        createElement(IconPlusOutlineMedium, { size: 14 }),
+        createElement(
+          'span',
+          { className: 'dsh-mcc-button-face' },
+          createElement(IconPlusOutlineMedium, { size: 14 }),
+        ),
       ),
     },
   )

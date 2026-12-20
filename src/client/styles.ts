@@ -68,20 +68,21 @@ export const STYLES = `
     max(
       var(--dsh-composer-side-clearance, 16px),
       (100% - var(--dsh-composer-card-max-width, 100%)) / 2
-    ) + 8px
+    ) + 2px
   );
-  bottom: var(--dsh-mcc-bottom, 38px);
+  bottom: calc(var(--dsh-mcc-bottom, 38px) - 6px);
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: none;
   border-radius: 999px;
   corner-shape: round;
-  background: var(--dsw-specific-selector);
-  color: var(--dsw-alias-label-primary);
+  background: transparent;
   cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
   -webkit-tap-highlight-color: transparent;
   transition:
     opacity 150ms ease,
@@ -89,13 +90,28 @@ export const STYLES = `
     visibility 0s linear 0s;
 }
 
+.dsh-mcc-button-face {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--dsw-specific-selector);
+  color: var(--dsw-alias-label-primary);
+}
+
 @media (hover: hover) {
-  .dsh-mcc-button:hover {
+  .dsh-mcc-button:hover .dsh-mcc-button-face {
     background: var(--dsw-alias-interactive-bg-hover-solid);
   }
 }
 
 .dsh-mcc-button:focus-visible {
+  outline: none;
+}
+
+.dsh-mcc-button:focus-visible .dsh-mcc-button-face {
   outline: var(--dsw-focus-ring-width, 2px) solid
     var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: 2px;
