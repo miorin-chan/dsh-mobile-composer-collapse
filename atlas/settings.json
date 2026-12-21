@@ -5,6 +5,7 @@
     {
       "id": "enabled",
       "control": "switch",
+      "group": "@miorin/dsh-atlas-profile#input",
       "title": {
         "de": "Eingabefeld einklappen",
         "en": "Collapse composer",
