@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Recolher o campo de mensagem",
-    "description": "Recolhe o campo de mensagem em uma prévia de uma linha e o expande novamente; toque na máscara transparente atrás do campo para recolhê-lo com uma transição suave."
+    "description": "Recolhe o campo de mensagem em uma prévia de uma linha. Toque na prévia para abrir ou fora dela para recolher novamente."
   }
 }

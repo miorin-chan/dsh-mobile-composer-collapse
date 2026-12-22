@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "Collapse composer",
-    "description": "Collapse the message field into a single-line preview and expand it again; tap outside the field to collapse it with a smooth transition."
+    "description": "Collapse the message field into a one-line preview. Tap the preview to expand it, or tap outside to collapse it again.",
+    "detail": "docs/DETAIL.md"
   }
 }
