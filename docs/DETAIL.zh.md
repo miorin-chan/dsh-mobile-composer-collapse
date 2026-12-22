@@ -1,1 +1,1 @@
-<!-- Preview image pending. Add the guide link once this repository is public. -->
+![收起成一行的输入框](assets/screenshots/main-light.png)

@@ -1,1 +1,1 @@
-<!-- Preview image pending. Add the guide link once this repository is public. -->
+![Message field collapsed to one line](assets/screenshots/main-en-light.png)
