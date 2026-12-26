@@ -115,3 +115,98 @@ test('registers locale labels, styles, and the composer dock, then releases them
   assert.equal(slots.has('conversation.composer.dock'), false, 'disposing removes the slot entry')
   assert.equal(styleRemoved(), true, 'disposing removes the stylesheet')
 })
+
+test('expanded interactions collapse normally, yet keep composer open during voice activity', () => {
+  class FakeElement {
+    constructor(opts = {}) {
+      this.matchesVoice = Boolean(opts.voice)
+      this.matchesOverlay = Boolean(opts.overlay)
+      this.matchesNonCollapsing = Boolean(opts.nonCollapsing)
+      this.containsTarget = Boolean(opts.contains)
+    }
+    querySelector(selector) {
+      if (selector === '[data-voice-activity]') return this.matchesVoice ? this : null
+      return null
+    }
+    closest(selector) {
+      if (selector.includes('[role="dialog"]') && this.matchesOverlay) return this
+      if (selector.includes('[data-composer-card]') && this.matchesNonCollapsing) return this
+      return null
+    }
+    contains(target) {
+      return this.containsTarget || target === this
+    }
+    addEventListener(type, fn) { this.listeners.set(type, fn) }
+    removeEventListener(type, fn) { if (this.listeners.get(type) === fn) this.listeners.delete(type) }
+    listeners = new Map()
+  }
+
+  const prevElement = globalThis.Element
+  globalThis.Element = FakeElement
+  try {
+    const docListeners = new Map()
+    const doc = {
+      addEventListener(type, fn, capture) { docListeners.set(`${type}:${capture}`, fn) },
+      removeEventListener(type, fn, capture) {
+        if (docListeners.get(`${type}:${capture}`) === fn) docListeners.delete(`${type}:${capture}`)
+      },
+    }
+    const makeEvent = (extra = {}) => ({
+      prevented: false,
+      stopped: false,
+      defaultPrevented: false,
+      preventDefault() { this.prevented = true; this.defaultPrevented = true },
+      stopPropagation() { this.stopped = true },
+      ...extra,
+    })
+
+    const seat = new FakeElement({ voice: false })
+    let collapsed = 0
+    const dispose = plugin.__test.bindExpandedInteractions(seat, doc, () => { collapsed += 1 }, () => false)
+    const onClick = docListeners.get('click:true')
+    const onKeyDown = seat.listeners.get('keydown')
+
+    assert.equal(plugin.__test.shouldCollapseOnMaskClick(seat), true)
+    const escNormal = makeEvent({ key: 'Escape' })
+    onKeyDown(escNormal)
+    assert.equal(escNormal.prevented, true)
+    assert.equal(escNormal.stopped, true)
+    assert.equal(collapsed, 1)
+
+    const outsideNormal = makeEvent({ target: new FakeElement() })
+    onClick(outsideNormal)
+    assert.equal(outsideNormal.prevented, true)
+    assert.equal(outsideNormal.stopped, true)
+    assert.equal(collapsed, 2)
+
+    seat.matchesVoice = true
+    assert.equal(plugin.__test.shouldCollapseOnMaskClick(seat), false)
+
+    const escVoice = makeEvent({ key: 'Escape' })
+    onKeyDown(escVoice)
+    assert.equal(escVoice.prevented, false, 'voice controls receive Escape while active')
+    assert.equal(escVoice.stopped, false, 'Escape propagates to document-level voice listeners')
+    assert.equal(collapsed, 2)
+
+    const outsideVoice = makeEvent({ target: new FakeElement() })
+    onClick(outsideVoice)
+    assert.equal(outsideVoice.prevented, true, 'outside click is swallowed behind active voice row')
+    assert.equal(outsideVoice.stopped, true, 'outside click does not trigger background controls')
+    assert.equal(collapsed, 2)
+
+    const overlayClick = makeEvent({ target: new FakeElement({ overlay: true }) })
+    onClick(overlayClick)
+    assert.equal(overlayClick.prevented, false)
+    assert.equal(overlayClick.stopped, false)
+    assert.equal(collapsed, 2)
+
+    seat.matchesVoice = false
+    assert.equal(plugin.__test.shouldCollapseOnMaskClick(seat), true)
+    dispose()
+    assert.equal(docListeners.size, 0)
+    assert.equal(seat.listeners.size, 0)
+  } finally {
+    if (prevElement === undefined) delete globalThis.Element
+    else globalThis.Element = prevElement
+  }
+})

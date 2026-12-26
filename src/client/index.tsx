@@ -15,13 +15,14 @@ import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-slots'
-import { ComposerCollapse } from './composer-collapse.js'
+import { bindExpandedInteractions, ComposerCollapse, shouldCollapseOnMaskClick } from './composer-collapse.js'
 import { LABELS, NS } from './locale.js'
 import { STYLES } from './styles.js'
 
 const SLOT = 'conversation.composer.dock'
 
 export const inject = ['locale', 'slots']
+export const __test = { bindExpandedInteractions, shouldCollapseOnMaskClick }
 
 export function apply(ctx: Context): void {
   ctx.effect(() => ctx.locale.register(NS, LABELS), `${NS}: locale`)

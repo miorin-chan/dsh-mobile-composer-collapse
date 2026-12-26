@@ -29,6 +29,7 @@ const BOTTOM_VAR = '--dsh-mcc-bottom'
 const HEIGHT_VAR = '--dsh-mcc-height'
 const SCROLL = '[data-conversation-scroll]'
 const INPUT_DOCK = '[data-slot="conversation.input.dock"]'
+const VOICE_ACTIVITY = '[data-voice-activity]'
 const OVERLAY = '[data-shell-overlay], [role="menu"], [role="listbox"], [role="dialog"], [role="tooltip"]'
 const NON_COLLAPSING = [
   CARD,
@@ -121,6 +122,49 @@ function applyHeights(elements: readonly HTMLElement[], keepExisting = false): v
 function hasOpenPopup(): boolean {
   return [...document.querySelectorAll('[role="menu"], [role="listbox"], [role="dialog"]')]
     .some(element => element.getClientRects().length > 0 && window.getComputedStyle(element).visibility !== 'hidden')
+}
+
+/** Active voice capture, transcription, feedback, or refinement owns Escape and keeps the composer open. */
+function hasVoiceActivity(seat: HTMLElement): boolean {
+  return seat.querySelector(VOICE_ACTIVITY) !== null
+}
+
+/** Backdrop clicks may collapse the composer only when no voice activity is active inside it. */
+export function shouldCollapseOnMaskClick(seat: HTMLElement): boolean {
+  return !hasVoiceActivity(seat)
+}
+
+/** Bind outside-click and Escape handlers for an expanded composer seat. */
+export function bindExpandedInteractions(
+  seat: HTMLElement,
+  doc: Pick<Document, 'addEventListener' | 'removeEventListener'>,
+  collapse: () => void,
+  isPopupOpen: () => boolean = hasOpenPopup,
+): () => void {
+  const onDocumentClick = (event: MouseEvent): void => {
+    const target = event.target
+    if (!(target instanceof Element)) return
+    if (target.closest(OVERLAY) !== null) return
+    if (isPopupOpen()) return
+    if (seat.contains(target) && target.closest(NON_COLLAPSING) !== null) return
+    event.preventDefault()
+    event.stopPropagation()
+    if (hasVoiceActivity(seat)) return
+    collapse()
+  }
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return
+    if (isPopupOpen() || hasVoiceActivity(seat)) return
+    event.preventDefault()
+    event.stopPropagation()
+    collapse()
+  }
+  doc.addEventListener('click', onDocumentClick, true)
+  seat.addEventListener('keydown', onKeyDown)
+  return () => {
+    doc.removeEventListener('click', onDocumentClick, true)
+    seat.removeEventListener('keydown', onKeyDown)
+  }
 }
 
 /** The native placeholder text, read from the live input so the preview matches the composer. */
@@ -265,29 +309,7 @@ export function ComposerCollapse({ sessionId, t }: Props) {
 
   useEffect(() => {
     if (seat === null || collapsed) return
-    const onDocumentClick = (event: MouseEvent): void => {
-      const target = event.target
-      if (!(target instanceof Element)) return
-      if (target.closest(OVERLAY) !== null) return
-      if (hasOpenPopup()) return
-      if (seat.contains(target) && target.closest(NON_COLLAPSING) !== null) return
-      event.preventDefault()
-      event.stopPropagation()
-      collapse()
-    }
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return
-      if (hasOpenPopup()) return
-      event.preventDefault()
-      event.stopPropagation()
-      collapse()
-    }
-    document.addEventListener('click', onDocumentClick, true)
-    seat.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('click', onDocumentClick, true)
-      seat.removeEventListener('keydown', onKeyDown)
-    }
+    return bindExpandedInteractions(seat, document, collapse)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seat, collapsed])
 
@@ -434,7 +456,7 @@ export function ComposerCollapse({ sessionId, t }: Props) {
         createElement('div', {
           className: 'dsh-mcc-mask',
           'aria-hidden': true,
-          onClick: collapse,
+          onClick: () => { if (shouldCollapseOnMaskClick(seat)) collapse() },
         }),
         maskHost,
       ),
